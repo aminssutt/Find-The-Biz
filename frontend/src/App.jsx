@@ -6,6 +6,7 @@ import './App.css'
 function App() {
   const [businesses, setBusinesses] = useState([])
   const [loading, setLoading] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [error, setError] = useState(null)
   const [searchInfo, setSearchInfo] = useState(null)
   const [filter, setFilter] = useState('all') // 'all', 'without-website', 'with-website'
@@ -46,6 +47,45 @@ function App() {
       setError(err.message)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const exportToPdf = async () => {
+    if (filteredBusinesses.length === 0) return
+
+    setExporting(true)
+    try {
+      const response = await fetch('/api/export-pdf', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          commerces: filteredBusinesses,
+          ville: searchInfo?.ville || 'Ville',
+          categorie: searchInfo?.categorie || '',
+          filtre: filter
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Erreur lors de l\'export PDF')
+      }
+
+      // Télécharger le fichier
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `commerces_${searchInfo?.ville?.replace(/\s+/g, '_') || 'export'}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setExporting(false)
     }
   }
 
@@ -123,6 +163,23 @@ function App() {
                 onClick={() => setFilter('with-website')}
               >
                 Avec site web ({stats.withWebsite})
+              </button>
+              
+              <button 
+                className="export-btn"
+                onClick={exportToPdf}
+                disabled={exporting || filteredBusinesses.length === 0}
+              >
+                {exporting ? (
+                  <>
+                    <span className="btn-spinner"></span>
+                    Export...
+                  </>
+                ) : (
+                  <>
+                    📄 Exporter PDF
+                  </>
+                )}
               </button>
             </div>
           </div>

@@ -1,8 +1,17 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 import requests
 import os
 from dotenv import load_dotenv
+from io import BytesIO
+from datetime import datetime
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import cm
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 
 load_dotenv()
 
@@ -255,6 +264,159 @@ def health_check():
         "status": "ok",
         "api_configured": bool(GOOGLE_API_KEY)
     })
+
+
+@app.route('/api/export-pdf', methods=['POST'])
+def export_pdf():
+    """
+    Génère un PDF avec la liste des commerces
+    """
+    data = request.get_json()
+    
+    if not data or 'commerces' not in data:
+        return jsonify({"error": "La liste des commerces est requise"}), 400
+    
+    commerces = data['commerces']
+    ville = data.get('ville', 'Ville inconnue')
+    categorie = data.get('categorie', '')
+    filtre = data.get('filtre', 'all')
+    
+    # Créer le PDF en mémoire
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(
+        buffer, 
+        pagesize=A4,
+        rightMargin=1.5*cm,
+        leftMargin=1.5*cm,
+        topMargin=1.5*cm,
+        bottomMargin=1.5*cm
+    )
+    
+    elements = []
+    styles = getSampleStyleSheet()
+    
+    # Style pour le titre
+    title_style = ParagraphStyle(
+        'CustomTitle',
+        parent=styles['Heading1'],
+        fontSize=18,
+        spaceAfter=12,
+        textColor=colors.HexColor('#1a1a2e')
+    )
+    
+    # Style pour le sous-titre
+    subtitle_style = ParagraphStyle(
+        'CustomSubtitle',
+        parent=styles['Normal'],
+        fontSize=12,
+        spaceAfter=20,
+        textColor=colors.HexColor('#64748b')
+    )
+    
+    # Titre
+    filtre_text = ""
+    if filtre == 'without-website':
+        filtre_text = " - Sans site web"
+    elif filtre == 'with-website':
+        filtre_text = " - Avec site web"
+    
+    titre = f"Liste des commerces - {ville}"
+    if categorie and categorie != 'commerces':
+        titre = f"{categorie.title()} - {ville}"
+    
+    elements.append(Paragraph(titre + filtre_text, title_style))
+    
+    # Sous-titre avec date et nombre
+    date_str = datetime.now().strftime("%d/%m/%Y à %H:%M")
+    sous_titre = f"Exporté le {date_str} • {len(commerces)} résultat(s)"
+    elements.append(Paragraph(sous_titre, subtitle_style))
+    
+    # Préparer les données du tableau
+    table_data = [['Nom', 'Adresse', 'Téléphone', 'Site Web']]
+    
+    for commerce in commerces:
+        nom = commerce.get('nom', 'N/A')
+        adresse = commerce.get('adresse', 'N/A')
+        telephone = commerce.get('telephone', '-')
+        site_web = 'Oui' if commerce.get('aSiteWeb') else 'Non'
+        
+        # Tronquer les textes trop longs
+        if len(nom) > 35:
+            nom = nom[:32] + '...'
+        if len(adresse) > 45:
+            adresse = adresse[:42] + '...'
+        
+        table_data.append([nom, adresse, telephone or '-', site_web])
+    
+    # Créer le tableau
+    col_widths = [5*cm, 7*cm, 3*cm, 2*cm]
+    table = Table(table_data, colWidths=col_widths, repeatRows=1)
+    
+    # Style du tableau
+    table_style = TableStyle([
+        # En-tête
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#667eea')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
+        ('TOPPADDING', (0, 0), (-1, 0), 10),
+        
+        # Corps du tableau
+        ('BACKGROUND', (0, 1), (-1, -1), colors.white),
+        ('TEXTCOLOR', (0, 1), (-1, -1), colors.HexColor('#1a1a2e')),
+        ('ALIGN', (0, 1), (-1, -1), 'LEFT'),
+        ('ALIGN', (2, 1), (2, -1), 'CENTER'),
+        ('ALIGN', (3, 1), (3, -1), 'CENTER'),
+        ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+        ('FONTSIZE', (0, 1), (-1, -1), 9),
+        ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
+        ('TOPPADDING', (0, 1), (-1, -1), 8),
+        
+        # Bordures
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#e2e8f0')),
+        
+        # Alternance de couleurs
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f8fafc')]),
+    ])
+    
+    # Colorer la colonne "Site Web" selon la valeur
+    for i, row in enumerate(table_data[1:], start=1):
+        if row[3] == 'Non':
+            table_style.add('TEXTCOLOR', (3, i), (3, i), colors.HexColor('#16a34a'))
+            table_style.add('FONTNAME', (3, i), (3, i), 'Helvetica-Bold')
+        else:
+            table_style.add('TEXTCOLOR', (3, i), (3, i), colors.HexColor('#0284c7'))
+    
+    table.setStyle(table_style)
+    elements.append(table)
+    
+    # Ajouter un espace et une note de bas de page
+    elements.append(Spacer(1, 1*cm))
+    footer_style = ParagraphStyle(
+        'Footer',
+        parent=styles['Normal'],
+        fontSize=8,
+        textColor=colors.HexColor('#94a3b8')
+    )
+    elements.append(Paragraph("Généré par Business Finder - Trouvez vos prochains clients", footer_style))
+    
+    # Construire le PDF
+    doc.build(elements)
+    
+    # Retourner le PDF
+    buffer.seek(0)
+    
+    # Nom du fichier
+    filename = f"commerces_{ville.replace(' ', '_')}_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
+    
+    return send_file(
+        buffer,
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name=filename
+    )
 
 
 if __name__ == '__main__':
