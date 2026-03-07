@@ -2,6 +2,7 @@ from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 import requests
 import os
+import re
 from dotenv import load_dotenv
 from io import BytesIO
 from datetime import datetime
@@ -20,6 +21,15 @@ CORS(app)
 
 # Clé API Google Places (à configurer dans .env)
 GOOGLE_API_KEY = os.getenv('GOOGLE_API_KEY', '')
+
+
+def sanitize_filename_fragment(value, fallback='export'):
+    """
+    Nettoie une valeur pour un nom de fichier sûr.
+    """
+    cleaned_value = re.sub(r'[^a-zA-Z0-9_-]+', '_', str(value).strip())
+    cleaned_value = re.sub(r'_+', '_', cleaned_value).strip('_')
+    return cleaned_value[:60] or fallback
 
 def search_places_in_city(city_name, page_token=None):
     """
@@ -261,8 +271,7 @@ def health_check():
     Endpoint de vérification de santé
     """
     return jsonify({
-        "status": "ok",
-        "api_configured": bool(GOOGLE_API_KEY)
+        "status": "ok"
     })
 
 
@@ -277,6 +286,9 @@ def export_pdf():
         return jsonify({"error": "La liste des commerces est requise"}), 400
     
     commerces = data['commerces']
+    if not isinstance(commerces, list):
+        return jsonify({"error": "Le paramètre 'commerces' doit être une liste"}), 400
+
     ville = data.get('ville', 'Ville inconnue')
     categorie = data.get('categorie', '')
     filtre = data.get('filtre', 'all')
@@ -409,7 +421,8 @@ def export_pdf():
     buffer.seek(0)
     
     # Nom du fichier
-    filename = f"commerces_{ville.replace(' ', '_')}_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
+    safe_city_fragment = sanitize_filename_fragment(ville, fallback='ville')
+    filename = f"commerces_{safe_city_fragment}_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
     
     return send_file(
         buffer,
