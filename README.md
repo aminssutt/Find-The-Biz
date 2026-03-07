@@ -1,98 +1,88 @@
-# 🔍 Business Finder
+<div align="center">
+  <h1>🔍 Find The Biz</h1>
+  <p><strong>Repérez rapidement les commerces locaux sans site web pour identifier des opportunités business.</strong></p>
 
-Application pour trouver des commerces sans site web afin de leur proposer des services de création de sites.
+  <p>
+    <span style="display:inline-block;padding:6px 12px;border-radius:999px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;font-weight:600;">React + Vite</span>
+    <span style="display:inline-block;padding:6px 12px;border-radius:999px;background:#1a1a2e;color:#fff;font-weight:600;">Flask API</span>
+    <span style="display:inline-block;padding:6px 12px;border-radius:999px;background:#16a34a;color:#fff;font-weight:600;">Lead Generation</span>
+  </p>
+</div>
 
-## 📁 Structure du projet
+---
 
+## ✨ Pourquoi ce projet ?
+
+**Find The Biz** aide les freelances/agences à :
+- trouver des commerces locaux par ville et catégorie,
+- filtrer ceux qui **n'ont pas de site web**,
+- exporter une liste exploitable en PDF pour la prospection.
+
+> Objectif: transformer des données locales en opportunités commerciales concrètes.
+
+---
+
+## 🧱 Stack technique
+
+- **Frontend**: React 18 + Vite
+- **Backend**: Flask + Flask-CORS
+- **Data**: Google Places API (New)
+- **Export**: ReportLab (PDF)
+
+---
+
+## 🚀 Démarrage rapide
+
+### 1) Configuration Google Places
+
+1. Ouvrir [Google Cloud Console](https://console.cloud.google.com/)
+2. Activer **Places API (New)**
+3. Créer une clé API
+4. Créer `backend/.env` à partir de `backend/.env.example`
+5. Renseigner:
+
+```env
+GOOGLE_API_KEY=your_api_key_here
 ```
-Recuperation/
-├── backend/           # API Flask
-│   ├── app.py         # Application principale
-│   ├── requirements.txt
-│   ├── .env           # Configuration (clé API Google)
-│   └── README.md
-│
-├── frontend/          # Interface React + Vite
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── SearchForm.jsx
-│   │   │   ├── BusinessList.jsx
-│   │   │   └── BusinessCard.jsx
-│   │   ├── App.jsx
-│   │   └── main.jsx
-│   ├── package.json
-│   ├── vite.config.js
-│   └── README.md
-│
-└── README.md          # Ce fichier
-```
 
-## 🚀 Installation rapide
+### 2) Lancer le backend
 
-### 1. Configuration de l'API Google Places
-
-1. Allez sur [Google Cloud Console](https://console.cloud.google.com/)
-2. Créez un nouveau projet ou sélectionnez un projet existant
-3. Activez l'API **"Places API (New)"**
-4. Créez une clé API dans "Identifiants"
-5. Copiez la clé dans `backend/.env`
-
-### 2. Lancer le Backend
-
-```powershell
+```bash
 cd backend
-
-# Créer l'environnement virtuel
 python -m venv venv
-
-# Activer l'environnement
-.\venv\Scripts\activate
-
-# Installer les dépendances
+source venv/bin/activate  # Windows: .\\venv\\Scripts\\activate
 pip install -r requirements.txt
-
-# Lancer le serveur
 python app.py
 ```
 
-Le backend sera accessible sur http://localhost:5000
+Backend disponible sur `http://localhost:5000`
 
-### 3. Lancer le Frontend
+### 3) Lancer le frontend
 
-```powershell
+```bash
 cd frontend
-
-# Installer les dépendances
 npm install
-
-# Lancer le serveur de développement
 npm run dev
 ```
 
-Le frontend sera accessible sur http://localhost:3000
+Frontend disponible sur `http://localhost:3000`
 
-## 🎯 Fonctionnalités
+---
 
-- **Recherche par ville** : Entrez le nom d'une ville pour trouver les commerces
-- **Filtrage par catégorie** : Restaurants, coiffeurs, garages, etc.
-- **Filtrage par site web** : Affichez uniquement les commerces sans site web
-- **Informations détaillées** : Nom, adresse, téléphone, note, avis
-- **Interface moderne** : Design épuré et responsive
+## 🎯 Fonctionnalités principales
 
-## 💼 Utilisation commerciale
+- 🔎 Recherche de commerces par ville
+- 🗂️ Filtrage par catégorie (restaurant, coiffeur, garage...)
+- 🎯 Filtre **avec/sans site web**
+- 📊 Affichage des informations clés (adresse, téléphone, note)
+- 📄 Export PDF prêt pour la prospection
 
-Cette application est conçue pour identifier les commerces qui n'ont pas de site web, 
-vous permettant de les contacter pour leur proposer vos services de création de sites.
+---
 
-Les commerces sans site web sont mis en évidence avec :
-- Un badge vert "🎯 Sans site"
-- Un bandeau "💼 Opportunité commerciale"
-- Un filtre dédié pour les afficher exclusivement
+## 🔌 API Endpoints
 
-## 🔧 API Endpoints
-
-### POST /api/search
-Recherche tous les commerces d'une ville.
+### `POST /api/search`
+Recherche des commerces d'une ville.
 
 ```json
 {
@@ -100,8 +90,8 @@ Recherche tous les commerces d'une ville.
 }
 ```
 
-### POST /api/search-category
-Recherche par catégorie spécifique.
+### `POST /api/search-category`
+Recherche des commerces par catégorie.
 
 ```json
 {
@@ -110,11 +100,32 @@ Recherche par catégorie spécifique.
 }
 ```
 
-### GET /api/health
-Vérifie l'état du serveur et la configuration de l'API.
+### `POST /api/export-pdf`
+Exporte les résultats en PDF.
 
-## 📝 Notes
+### `GET /api/health`
+Vérifie l'état du serveur.
 
-- L'API Google Places a des quotas et des coûts associés
-- Les résultats sont limités à 20 commerces par recherche
-- Assurez-vous de sécuriser votre clé API en production
+---
+
+## 🔐 Sécurité (check rapide)
+
+- ✅ Les fichiers `.env` sont ignorés par Git (`.gitignore`)
+- ✅ Le endpoint de santé ne divulgue plus l'état de configuration API
+- ✅ Le nom de fichier export PDF est normalisé pour éviter les caractères dangereux
+- ⚠️ À prévoir pour production: limites de requêtes (rate limiting), CORS restrictif, gestion des quotas API
+
+---
+
+## 💼 Cas d'usage prospection
+
+Les commerces sans site web sont mis en avant pour prioriser vos cibles:
+- badge visuel dédié,
+- filtre direct,
+- export PDF pour suivi commercial.
+
+---
+
+<div align="center">
+  <sub>Palette visuelle inspirée de l'app : #667eea • #764ba2 • #16a34a • #1a1a2e</sub>
+</div>
