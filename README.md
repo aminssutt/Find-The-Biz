@@ -3,9 +3,9 @@
   <p><strong>Repérez rapidement les commerces locaux sans site web pour identifier des opportunités business.</strong></p>
 
   <p>
-    <span style="display:inline-block;padding:6px 12px;border-radius:999px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;font-weight:600;">React + Vite</span>
-    <span style="display:inline-block;padding:6px 12px;border-radius:999px;background:#1a1a2e;color:#fff;font-weight:600;">Flask API</span>
-    <span style="display:inline-block;padding:6px 12px;border-radius:999px;background:#16a34a;color:#fff;font-weight:600;">Lead Generation</span>
+    <img alt="React + Vite" src="https://img.shields.io/badge/React%20%2B%20Vite-667eea?style=for-the-badge&logo=react&logoColor=white" />
+    <img alt="Flask API" src="https://img.shields.io/badge/Flask%20API-1a1a2e?style=for-the-badge&logo=flask&logoColor=white" />
+    <img alt="Lead Generation" src="https://img.shields.io/badge/Lead%20Generation-16a34a?style=for-the-badge" />
   </p>
 </div>
 
@@ -50,7 +50,7 @@ GOOGLE_API_KEY=your_api_key_here
 ```bash
 cd backend
 python -m venv venv
-source venv/bin/activate  # Windows: .\\venv\\Scripts\\activate
+source venv/bin/activate  # Windows: .\venv\Scripts\activate
 pip install -r requirements.txt
 python app.py
 ```
